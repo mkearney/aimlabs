@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from datetime import datetime
+from typing import Any
 
 import torch
 import torch.nn as nn
@@ -112,13 +113,19 @@ class Model(nn.Module):
                 )
             else:
                 self.inner_dims = 0
+                # The dropout field's name varies by architecture, so it has to be
+                # passed as a dynamic keyword. Typing it as Any keeps mypy from
+                # matching the float against each named parameter.
+                dropout_kwargs: dict[str, Any] = {
+                    get_dropout_name(config): self._hp.dropout
+                }
                 self.model = AutoModelForSequenceClassification.from_pretrained(
                     self._hp.model,
                     num_labels=self._hp.num_classes,
                     id2label=self.id2label,
                     label2id=self.label2id,
                     ignore_mismatched_sizes=True,
-                    **{get_dropout_name(config): self._hp.dropout},
+                    **dropout_kwargs,
                 )
                 self.outer_layer = nn.Identity()
             self.tokenizer = AutoTokenizer.from_pretrained(self._hp.model)
